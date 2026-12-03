@@ -39,3 +39,5 @@ out/
 ### OpenAPI Generator ###
 .openapi-generator/
 java-generated/
+# Generated unit test reports
+test-results/
