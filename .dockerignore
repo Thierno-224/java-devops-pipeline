@@ -1,0 +1,8 @@
+.git/
+.idea/
+.gradle/
+build/
+*.log
+.DS_Store
+.env
+gradlew.bat
