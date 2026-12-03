@@ -1,0 +1,146 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  JAVA_VERSION: '21'
+  NODE_VERSION: '22.18.0'
+  REPORT_DIR: test-results
+
+jobs:
+  test:
+    name: Unit tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    steps:
+      # Retrieve source code
+      - name: Checkout repository
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      # Detect project type
+      - name: Detect project type
+        id: detect
+        shell: bash
+        run: |
+          is_angular_project() {
+              [ -f "package.json" ] && [ -f "angular.json" ]
+          }
+
+          is_gradle_project() {
+              [ -f "build.gradle" ] && [ -f "gradlew" ]
+          }
+
+          if is_angular_project && is_gradle_project; then
+              echo "Error: Ambiguous project type" >&2
+              exit 1
+          elif is_angular_project; then
+              project_type="angular"
+          elif is_gradle_project; then
+              project_type="gradle"
+          else
+              echo "Error: Unsupported project type" >&2
+              exit 1
+          fi
+
+          echo "Detected project: $project_type"
+          echo "project_type=$project_type" >> "$GITHUB_OUTPUT"
+
+      # Configure Java environment
+      - name: Setup Java
+        if: steps.detect.outputs.project_type == 'gradle'
+        uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: ${{ env.JAVA_VERSION }}
+          cache: gradle
+
+      # Configure Angular environment
+      - name: Setup Node.js
+        if: steps.detect.outputs.project_type == 'angular'
+        uses: actions/setup-node@v7
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+
+      - name: Check Chrome availability
+        if: steps.detect.outputs.project_type == 'angular'
+        run: google-chrome --version
+
+      # Execute unit tests
+      - name: Run unit tests
+        id: tests
+        shell: bash
+        run: ./run-tests.sh
+
+      # Preserve JUnit XML reports
+      - name: Upload test reports
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: test-reports
+          path: ${{ env.REPORT_DIR }}/*.xml
+          retention-days: 14
+          if-no-files-found: warn
+
+      # Publish test summary
+      - name: Publish test summary
+        if: ${{ !cancelled() }}
+        env:
+          PROJECT_TYPE: ${{ steps.detect.outputs.project_type }}
+          TEST_STATUS: ${{ steps.tests.outcome }}
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          import os
+          import xml.etree.ElementTree as ET
+          from pathlib import Path
+
+          reports = sorted(
+              Path(os.environ["REPORT_DIR"]).glob("*.xml")
+          )
+
+          cases = []
+
+          for report in reports:
+              root = ET.parse(report).getroot()
+              cases.extend(root.iter("testcase"))
+
+          total = len(cases)
+          failed = sum(
+              case.find("failure") is not None for case in cases
+          )
+          errors = sum(
+              case.find("error") is not None for case in cases
+          )
+          skipped = sum(
+              case.find("skipped") is not None for case in cases
+          )
+          passed = total - failed - errors - skipped
+
+          with open(os.environ["GITHUB_STEP_SUMMARY"], "a") as summary:
+              summary.write("## Unit test results\n\n")
+              summary.write(f"- Project: {os.environ['PROJECT_TYPE']}\n")
+              summary.write(f"- Status: {os.environ['TEST_STATUS']}\n\n")
+
+              if not reports:
+                  summary.write("No JUnit XML reports available.\n")
+              else:
+                  summary.write("| Result | Count |\n")
+                  summary.write("|---|---:|\n")
+                  summary.write(f"| Total | {total} |\n")
+                  summary.write(f"| Passed | {passed} |\n")
+                  summary.write(f"| Failed | {failed} |\n")
+                  summary.write(f"| Errors | {errors} |\n")
+                  summary.write(f"| Skipped | {skipped} |\n")
+          PY
