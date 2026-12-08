@@ -1,0 +1,15 @@
+.git/
+.idea/
+.gradle/
+build/
+*.log
+.DS_Store
+.env
+gradlew.bat
+
+# Node.js release tooling
+node_modules/
+.npm/
+
+# Generated test reports
+test-results/

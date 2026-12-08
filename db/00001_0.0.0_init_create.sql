@@ -19,7 +19,6 @@ SET client_min_messages = warning;
 SET row_security = off;
 
 
-ALTER SCHEMA public OWNER TO postgres;
 
 --
 -- TOC entry 3330 (class 0 OID 0)
@@ -44,8 +43,6 @@ CREATE TABLE public.notion_model (
 );
 
 
-ALTER TABLE public.notion_model OWNER TO postgres;
-
 --
 -- TOC entry 211 (class 1259 OID 16391)
 -- Name: workshop_model; Type: TABLE; Schema: public; Owner: postgres
@@ -57,7 +54,6 @@ CREATE TABLE public.workshop_model (
 );
 
 
-ALTER TABLE public.workshop_model OWNER TO postgres;
 
 --
 -- TOC entry 210 (class 1259 OID 16390)
@@ -73,7 +69,6 @@ CREATE SEQUENCE public.workshop_model_id_seq
     CACHE 1;
 
 
-ALTER TABLE public.workshop_model_id_seq OWNER TO postgres;
 
 --
 -- TOC entry 3331 (class 0 OID 0)
@@ -81,7 +76,6 @@ ALTER TABLE public.workshop_model_id_seq OWNER TO postgres;
 -- Name: workshop_model_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: postgres
 --
 
-ALTER SEQUENCE public.workshop_model_id_seq OWNED BY public.workshop_model.id;
 
 
 --
@@ -95,7 +89,6 @@ CREATE TABLE public.workshop_model_notions (
 );
 
 
-ALTER TABLE public.workshop_model_notions OWNER TO postgres;
 
 --
 -- TOC entry 3175 (class 2604 OID 16394)
