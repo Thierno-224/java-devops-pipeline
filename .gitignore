@@ -41,3 +41,7 @@ out/
 java-generated/
 # Generated unit test reports
 test-results/
+
+# Node.js release tooling
+node_modules/
+.npm/
