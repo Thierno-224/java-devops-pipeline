@@ -1,96 +1,60 @@
-# Workshop Organizer Web API
+# Workshop Organizer — Java DevOps Pipeline
 
-Welcome to the Workshop Organizer Web API! This application is designed to facilitate workshops open to the public. Whether you’re organizing coding bootcamps, art classes, or any other type of workshop, this API will help manage registrations, schedules, and resources.
+[![CI/CD](https://github.com/Thierno-224/java-devops-pipeline/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/Thierno-224/java-devops-pipeline/actions/workflows/ci.yml)
 
-## Table of Contents
+API REST de gestion d'ateliers, industrialisée dans le cadre du parcours OpenClassrooms Java/Angular. Le travail porte sur l'automatisation des tests, la construction d'images Docker et la livraison de versions depuis GitHub Actions.
 
-1. Context
-2. Technical Overview
-3. Building and Running
-4. Testing
-5. Packaging
-6. Publishing to GitLab Registry
+## Stack technique
 
-## Context
+- Java 21, Spring Boot 3.2.4, Gradle Wrapper
+- PostgreSQL 13, Spring Data JPA, OpenAPI Generator
+- JUnit 5, Bash, Docker Compose, GitHub Actions, GHCR et semantic-release
 
-Workshops play a crucial role in fostering learning and collaboration. Our application aims to streamline the workshop organization process, making it easier for organizers to manage participants, sessions, and materials. Whether you're a seasoned workshop host or just starting out, this API has got you covered!
+## Démarrage local avec Docker
 
-## Technical Overview
-
-- **Java Development Kit (JDK):** We use **JDK 21**, tested with **Adoptium**, to power our application.
-- **Database:** Our backend relies on a **PostgreSQL 13** database for data storage.
-- **Build Tool:** We leverage **Gradle 8.7** for managing dependencies and building the project.
-- **Spring Boot:** Our application is based on **Spring Boot 3.2.4**, which provides a robust framework for creating RESTful APIs.
-- **Application Server:** Our application can run on Tomcat server that require version 10.1.24.
-
-## Building and Running
-
-To compile and run the application locally, follow these steps:
-
-1. Ensure you have JDK 21 installed.
-2. Clone this repository.
-3. Navigate to the project root directory.
-4. Execute the following command to compile the Java code :
-   ```bash
-   ./gradlew clean compileJava
-   ```
-5. To run the application locally, either:
-   Execute the main method in the Application class from your IDE.
-   Use the Spring Boot Gradle Plugin :
-   ```bash
-   ./gradlew bootRun
-   ```
-   For production, package the application as WAR and use a tomcat server
-
-To run correctly the application with docker after you building it with tag workshop-organizer, run the following
+Prérequis : Git, Docker et Docker Compose.
 
 ```bash
-docker compose up -d
+git clone https://github.com/Thierno-224/java-devops-pipeline.git
+cd java-devops-pipeline
+docker compose up -d --build
 ```
 
-## Configuration
-
-You can configure the application with these environment variables
-
-- SPRING_DATASOURCE_URL: JDBC URI for DB access (ex. jdbc:postgresql://db:5432/mydatabase)
-- SPRING_DATASOURCE_USERNAME: Database user name used by the application
-- SPRING_DATASOURCE_PASSWORD: Database user password used by the application
-
-## Testing
-
-We take testing seriously! To verify the correctness of our application, run the following command:
+L'API est accessible sur [localhost:8080](http://localhost:8080). PostgreSQL est démarré par Compose ; le script SQL dans `db/` initialise une base neuve.
 
 ```bash
-./gradlew clean test
+docker compose down
 ```
 
-During execution junit reports are generated in the `build/test-results/test` folder.
+Pour exécuter le backend sans conteneur, prévoir un JDK 21 et une instance PostgreSQL configurée, puis définir `SPRING_DATASOURCE_URL`, `SPRING_DATASOURCE_USERNAME` et `SPRING_DATASOURCE_PASSWORD` avant `./gradlew bootRun`. Les identifiants locaux de démonstration ne doivent pas être réutilisés en production.
 
-## Packaging
-
-When you’re ready to package the application for deployment, create a deployable WAR file:
+## Tests
 
 ```bash
-./gradlew bootWar
+./run-tests.sh
 ```
 
-The generated war file can be used with many application servers such as Tomcat, Wildfly...
+Le script détecte le projet Gradle, lance `./gradlew clean test`, copie les résultats JUnit XML dans `test-results/` et renvoie un code non nul si les tests ou la génération des rapports échouent.
 
-## Publishing to GitLab Registry
+## Pipeline CI/CD
 
-To publish your application to a GitLab registry, follow these steps:
+Le [workflow](.github/workflows/ci.yml) exécute les tests et publie le résumé JUnit ainsi que les artifacts (14 jours). Sur un push de branche, le job de build publie une image Docker AMD64 dans GitHub Container Registry :
 
-1. Set up your GitLab project.
-2. Ensure you have the following environment variables configured:
+- Registre : `ghcr.io/thierno-224/java-devops-pipeline`
+- Tag de build : branche et SHA du commit.
+- Sur `main`, semantic-release calcule les versions à partir des Conventional Commits et gère le changelog et les releases.
 
-   - GITLAB_PROJECT_ID: The ID of your GitLab project.
-   - GITLAB_TOKEN_NAME: The name of the GitLab access token.
-   - GITLAB_TOKEN: Your GitLab access token.
+Les pull requests vers `main` exécutent les tests sans publication d'image par le job de build.
 
-3. Execute the following command to publish your application:
-   ```bash
-   ./gradlew publish
-   ```
-   Remember to replace placeholders with actual values specific to your project.
+Consulter les [exécutions GitHub Actions](https://github.com/Thierno-224/java-devops-pipeline/actions), les [releases](https://github.com/Thierno-224/java-devops-pipeline/releases) et le [changelog](CHANGELOG.md).
 
-Feel free to enhance this README with additional details, such as API endpoints, security considerations, and deployment instructions. Happy organizing! 🚀
+Le fichier Gradle conserve une ancienne configuration de publication Maven vers GitLab ; la chaîne CI/CD documentée ici publie les images via GHCR, pas via GitLab.
+
+## Organisation
+
+- `src/` : API, services, repositories, tests et spécification OpenAPI.
+- `db/` : initialisation SQL.
+- `scripts/` : automatisation des releases.
+- `Dockerfile` et `docker-compose.yml` : construction et démarrage local.
+
+Projet pédagogique — Thierno Mawiatou Bah.
